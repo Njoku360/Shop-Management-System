@@ -1,0 +1,100 @@
+<%- include('partials/header') %>
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<main class="mx-auto max-w-2xl space-y-6 p-4">
+  <a href="<%= backToSales %>" class="text-sm font-semibold text-slate-600">&larr; Back to sales</a>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="text-lg font-bold">Return items</h2>
+    <p class="text-sm text-slate-500">
+      Sale of <%= naira(sale.total) %> on
+      <%= new Date(sale.occurredAt).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' }) %>
+      <% if (sale.customer) { %> · <%= sale.customer.name %><% } %>
+    </p>
+    <p class="mt-2 text-sm text-slate-500">Cash or transfer that can still be refunded</p>
+    <p class="text-lg font-bold"><%= naira(refundable) %></p>
+  </section>
+
+  <form id="returnForm" method="POST" action="/owner/sales/<%= sale.id %>/return" class="space-y-6"
+        data-refundable="<%= refundable %>" data-has-customer="<%= sale.customer ? '1' : '' %>">
+    <input type="hidden" name="clientId" value="<%= clientId %>">
+    <input type="hidden" name="day" value="<%= day %>">
+    <input type="hidden" name="q" value="<%= search %>">
+    <input type="hidden" name="page" value="<%= page %>">
+
+    <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 class="font-bold">What is coming back</h3>
+      <% rows.forEach(function (r) { %>
+        <% if (r.left > 0) { %>
+        <div data-line data-price="<%= r.price %>" class="rounded-lg border border-slate-200 p-3">
+          <input type="hidden" name="productId" value="<%= r.productId %>">
+          <input type="hidden" name="unit" value="<%= r.unit %>">
+          <input type="hidden" name="unitSize" value="<%= r.unitSize %>">
+          <input type="hidden" name="unitPrice" value="<%= r.price %>">
+          <p class="font-semibold"><%= r.name %></p>
+          <p class="text-sm text-slate-500">
+            Sold <%= r.sold %> <%= r.unitLabel %> at <%= naira(r.price) %> · can return up to <%= r.left %>
+          </p>
+          <input name="quantity" type="number" inputmode="numeric" min="0" max="<%= r.left %>" step="1" value="0"
+                 class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2">
+        </div>
+        <% } else { %>
+        <div class="rounded-lg border border-slate-200 p-3 text-slate-400">
+          <p class="font-semibold"><%= r.name %></p>
+          <p class="text-sm">All returned already.</p>
+        </div>
+        <% } %>
+      <% }); %>
+    </section>
+
+    <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div class="flex items-center justify-between">
+        <p class="font-semibold">Value of the return</p>
+        <p id="total" class="text-xl font-bold">₦0.00</p>
+      </div>
+
+      <div>
+        <label for="refund" class="mb-1 block text-sm font-semibold">Refund to the customer now</label>
+        <div class="flex gap-2">
+          <input id="refund" name="refundAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="0"
+                 class="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <select name="refundMethod" class="rounded-lg border border-slate-300 px-3 py-2">
+            <option value="cash">Cash</option>
+            <option value="transfer">Transfer</option>
+          </select>
+        </div>
+        <p id="refundWarn" class="mt-1 text-sm font-semibold text-red-700"></p>
+      </div>
+
+      <div>
+        <p id="credit" class="font-semibold text-emerald-700"></p>
+        <p class="text-sm text-slate-500">Return credit first reduces what the customer owes. Any remaining credit can be used for future purchases.</p>
+      </div>
+
+      <% if (sale.customer) { %>
+        <p class="text-sm text-slate-500">Any credit goes to <%= sale.customer.name %>.</p>
+      <% } else { %>
+        <div id="customerBox" class="hidden">
+          <label for="customerId" class="mb-1 block text-sm font-semibold">Customer who will hold the credit</label>
+          <select id="customerId" name="customerId" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <option value="">Choose a customer</option>
+            <% customers.forEach(function (c) { %>
+              <option value="<%= c.id %>"><%= c.name %><%= c.phone ? ' · ' + c.phone : '' %></option>
+            <% }); %>
+          </select>
+        </div>
+      <% } %>
+
+      <div>
+        <label for="reason" class="mb-1 block text-sm font-semibold">Reason</label>
+        <input id="reason" name="reason" required minlength="3" maxlength="200"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      </div>
+
+      <button type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white">
+        Save return
+      </button>
+    </section>
+  </form>
+</main>
+<script src="/return-form.js"></script>
+<%- include('partials/footer') %>

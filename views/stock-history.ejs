@@ -1,0 +1,149 @@
+<%- include('partials/header') %>
+
+<%
+  const labels = {
+    sale: 'Sale',
+    purchase: 'Purchase',
+    return: 'Return',
+    void: 'Void',
+    adjust: 'Adjustment',
+    adjustment: 'Adjustment',
+    count: 'Stock count',
+    opening: 'Opening stock',
+  };
+  const labelFor = (t) => labels[t] || t || 'Other';
+
+  // Lagos time
+  const when = (value) => {
+    if (value === null || value === undefined || value === '') return 'Date unavailable';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Date unavailable';
+    return new Date(date.getTime() + 60 * 60 * 1000)
+      .toISOString().replace('T', ' ').slice(0, 16);
+  };
+%>
+
+<div class="mx-auto w-full max-w-3xl p-4">
+  <a href="/owner/stock" class="text-sm text-green-700 underline">← Back to stock</a>
+
+  <h1 class="mt-2 break-words text-2xl font-bold"><%= product.name %></h1>
+  <p class="mb-4 text-gray-600">
+    Current stock:
+    <span class="font-semibold <%= currentStock < 0 ? 'text-red-600' : '' %>">
+      <%= currentStock %> <%= product.baseUnit || '' %>
+    </span>
+    <% if (currentStock < 0) { %>
+      <span class="text-red-600 text-sm">(records mismatch: count the shelf and adjust)</span>
+    <% } %>
+  </p>
+
+  <form method="GET" class="mb-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4 sm:items-end">
+    <div>
+      <label for="type" class="mb-1 block text-sm font-semibold">Activity</label>
+      <select id="type" name="type" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+        <option value="">All activities</option>
+        <option value="sale" <%= filters.type === 'sale' ? 'selected' : '' %>>Sales</option>
+        <option value="purchase" <%= filters.type === 'purchase' ? 'selected' : '' %>>Purchases</option>
+        <option value="return" <%= filters.type === 'return' ? 'selected' : '' %>>Returns</option>
+        <option value="void" <%= filters.type === 'void' ? 'selected' : '' %>>Voids</option>
+        <option value="adjustment" <%= filters.type === 'adjustment' ? 'selected' : '' %>>Adjustments</option>
+        <option value="opening" <%= filters.type === 'opening' ? 'selected' : '' %>>Opening stock</option>
+      </select>
+    </div>
+    <div>
+      <label for="from" class="mb-1 block text-sm font-semibold">From</label>
+      <input id="from" name="from" type="date" value="<%= filters.from %>"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2">
+    </div>
+    <div>
+      <label for="to" class="mb-1 block text-sm font-semibold">To</label>
+      <input id="to" name="to" type="date" value="<%= filters.to %>"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2">
+    </div>
+    <div class="flex gap-2">
+      <button type="submit" class="flex-1 rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800">Filter</button>
+      <% if (filters.type || filters.from || filters.to) { %>
+        <a href="/owner/stock/<%= product._id %>/history"
+           class="rounded-lg border border-slate-300 px-3 py-2 text-center font-semibold text-slate-700">Clear</a>
+      <% } %>
+    </div>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="rounded border border-gray-200 bg-white p-4 text-gray-500">
+      <%= total ? 'No stock records match these filters.' : 'No stock records yet for this product.' %>
+    </div>
+  <% } else { %>
+    <div class="space-y-3 md:hidden">
+      <% rows.forEach(function(r) { %>
+        <article class="rounded border border-gray-200 bg-white p-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="break-words font-semibold"><%= labelFor(r.type) %></p>
+              <p class="text-xs text-gray-500"><%= when(r.occurredAt) %></p>
+            </div>
+            <p class="shrink-0 text-right font-semibold <%= r.quantity < 0 ? 'text-red-600' : 'text-green-700' %>">
+              <%= r.quantity > 0 ? '+' : '' %><%= r.quantity %> <%= product.baseUnit || '' %>
+            </p>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 text-sm">
+            <div>
+              <p class="text-xs text-gray-500">Stock after</p>
+              <p class="font-medium <%= r.balanceAfter < 0 ? 'text-red-600' : '' %>"><%= r.balanceAfter %></p>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs text-gray-500">By</p>
+              <p class="break-words"><%= r.by || 'Unknown' %></p>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+
+    <div class="hidden overflow-hidden rounded border border-gray-200 md:block">
+      <table class="w-full table-fixed text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-left">
+          <tr>
+            <th class="w-36 p-2">When</th>
+            <th class="p-2">What</th>
+            <th class="w-24 p-2 text-right">Change</th>
+            <th class="w-24 p-2 text-right">Stock after</th>
+            <th class="w-28 p-2">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach(function(r) { %>
+            <tr class="border-t border-gray-100">
+              <td class="whitespace-nowrap p-2"><%= when(r.occurredAt) %></td>
+              <td class="break-words p-2">
+                <%= labelFor(r.type) %>
+              </td>
+              <td class="p-2 text-right font-semibold <%= r.quantity < 0 ? 'text-red-600' : 'text-green-700' %>">
+                <%= r.quantity > 0 ? '+' : '' %><%= r.quantity %> <%= product.baseUnit || '' %>
+              </td>
+              <td class="p-2 text-right <%= r.balanceAfter < 0 ? 'text-red-600' : '' %>"><%= r.balanceAfter %></td>
+              <td class="break-words p-2 text-gray-500"><%= r.by || 'Unknown' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pages -->
+    <% if (pages > 1) { %>
+      <div class="flex justify-between items-center mt-4 text-sm">
+        <% if (page > 1) { %>
+          <a href="?page=<%= page - 1 %>&amp;type=<%= encodeURIComponent(filters.type) %>&amp;from=<%= encodeURIComponent(filters.from) %>&amp;to=<%= encodeURIComponent(filters.to) %>"
+             class="px-3 py-2 rounded border border-gray-300 bg-white">← Newer</a>
+        <% } else { %><span></span><% } %>
+        <span class="text-gray-500">Page <%= page %> of <%= pages %> (<%= total %> records)</span>
+        <% if (page < pages) { %>
+          <a href="?page=<%= page + 1 %>&amp;type=<%= encodeURIComponent(filters.type) %>&amp;from=<%= encodeURIComponent(filters.from) %>&amp;to=<%= encodeURIComponent(filters.to) %>"
+             class="px-3 py-2 rounded border border-gray-300 bg-white">Older →</a>
+        <% } else { %><span></span><% } %>
+      </div>
+    <% } %>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

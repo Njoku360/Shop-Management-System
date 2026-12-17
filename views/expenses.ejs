@@ -1,0 +1,118 @@
+<%- include('partials/header') %>
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% const paidFromLabel = { drawer: 'Drawer cash', transfer: 'Transfer', owner: "Owner's pocket" }; %>
+<main class="mx-auto max-w-2xl space-y-6 p-4">
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <p class="text-sm text-slate-500">Spent in <%= summary.monthName %></p>
+    <p class="text-2xl font-bold"><%= naira(summary.total) %></p>
+    <form method="GET" action="/owner/expenses" class="mt-4 flex items-end gap-2">
+      <div class="min-w-0 flex-1">
+        <label for="expenseMonth" class="mb-1 block text-sm font-semibold">View another month</label>
+        <input id="expenseMonth" name="month" type="month" value="<%= monthKey %>" max="<%= currentMonth %>"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      </div>
+      <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">
+        View
+      </button>
+    </form>
+    <% if (summary.byCategory.length > 0) { %>
+    <ul class="mt-3 space-y-1 text-sm">
+      <% summary.byCategory.forEach(function (row) { %>
+      <li class="flex justify-between">
+        <span><%= row.category %></span>
+        <span class="font-semibold"><%= naira(row.total) %></span>
+      </li>
+      <% }); %>
+    </ul>
+    <% } else { %>
+      <p class="mt-3 text-sm text-slate-500">No expenses recorded in this month.</p>
+    <% } %>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="mb-3 text-lg font-bold">Add an expense</h2>
+    <form id="expenseForm" method="POST" action="/owner/expenses" class="space-y-3">
+      <input type="hidden" name="clientId" value="<%= clientId %>">
+
+      <div>
+        <label for="category" class="mb-1 block text-sm font-semibold">Category</label>
+        <select id="category" name="category" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <% categories.forEach(function (c) { %><option value="<%= c %>" <%= preset.category === c ? 'selected' : '' %>><%= c %></option><% }); %>
+        </select>
+      </div>
+
+      <div id="staffBox" class="hidden">
+        <label for="staffId" class="mb-1 block text-sm font-semibold">Attendant paid</label>
+        <select id="staffId" name="staffId" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <option value="">Choose an attendant</option>
+          <% staffList.forEach(function (s) { %>
+            <option value="<%= s.id %>" <%= preset.staffId === s.id ? 'selected' : '' %>><%= s.name %><%= s.active ? '' : ' (deactivated)' %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div>
+        <label for="amount" class="mb-1 block text-sm font-semibold">Amount</label>
+        <input id="amount" name="amount" type="number" inputmode="decimal" min="0.01" step="any" required
+               class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      </div>
+
+      <div>
+        <label for="paidFrom" class="mb-1 block text-sm font-semibold">Money came from</label>
+        <select id="paidFrom" name="paidFrom" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
+          <option value="drawer">Cash from the shop drawer</option>
+          <option value="transfer">Transfer from the shop account</option>
+          <option value="owner">My own pocket (not counted at closing)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="spentAt" class="mb-1 block text-sm font-semibold">Date</label>
+        <input id="spentAt" name="spentAt" type="date" value="<%= today %>" max="<%= today %>"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      </div>
+
+      <div>
+        <label for="note" class="mb-1 block text-sm font-semibold">Note (optional)</label>
+        <input id="note" name="note" maxlength="300" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      </div>
+
+      <button type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white">
+        Save expense
+      </button>
+    </form>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-lg font-bold">Expenses in <%= summary.monthName %></h2>
+      <p id="expense-count" class="text-sm text-slate-500" data-singular="expense" data-plural="expenses">
+        <%= totalExpenses %> expense<%= totalExpenses === 1 ? '' : 's' %>
+      </p>
+    </div>
+    <form method="GET" action="/owner/expenses" class="mt-3 space-y-2"
+          data-live-search data-results="#expense-results" data-error="#expense-search-error"
+          data-count="#expense-count">
+      <input type="hidden" name="month" value="<%= monthKey %>">
+      <div class="flex gap-2">
+        <input name="q" value="<%= search %>" placeholder="Search category, attendant, or note..."
+               autocomplete="off" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-3">
+        <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">
+          Search
+        </button>
+      </div>
+      <% if (search) { %>
+        <a href="/owner/expenses?month=<%= encodeURIComponent(monthKey) %>"
+           class="inline-block text-sm font-semibold text-emerald-700 underline">Clear search</a>
+      <% } %>
+    </form>
+    <p id="expense-search-error" class="mt-3 hidden text-sm text-red-700" role="alert"></p>
+    <div id="expense-results" data-live-results aria-live="polite">
+      <%- include('partials/expense-results', { expenses, search, monthKey, currentPage, totalPages, totalExpenses }) %>
+    </div>
+  </section>
+</main>
+<script src="/expense-form.js"></script>
+<%- include('partials/void-confirm') %>
+<script src="/live-search.js"></script>
+<%- include('partials/footer') %>

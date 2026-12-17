@@ -1,0 +1,52 @@
+<%- include('partials/header') %>
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% const stamp = (d) => new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' }); %>
+<% const diffText = (n) => n === 0 ? 'Matched' : (n > 0 ? naira(n) + ' extra' : naira(-n) + ' missing'); %>
+<main class="mx-auto max-w-2xl space-y-6 p-4">
+  <a href="/owner/closing" class="text-sm font-semibold text-emerald-800 underline">&larr; Close the day</a>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="text-lg font-bold">Latest <%= totals.count %> closing<%= totals.count === 1 ? '' : 's' %></h2>
+    <div class="mt-2 flex justify-between">
+      <span>Cash difference in total</span>
+      <span class="font-bold <%= totals.cash === 0 ? 'text-emerald-700' : 'text-red-700' %>"><%= diffText(totals.cash) %></span>
+    </div>
+    <div class="flex justify-between">
+      <span>Transfer difference in total</span>
+      <span class="font-bold <%= totals.transfer === 0 ? 'text-emerald-700' : 'text-red-700' %>"><%= diffText(totals.transfer) %></span>
+    </div>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <h3 class="mb-3 font-bold">Closings</h3>
+    <% if (closings.length === 0) { %>
+      <p class="text-slate-500">No closings yet.</p>
+    <% } %>
+    <ul class="divide-y divide-slate-200">
+      <% closings.forEach(function (c) { %>
+      <li class="py-3">
+        <a href="/owner/closing/history/<%= c.id %>" class="block">
+          <p class="font-semibold"><%= stamp(c.closedAt) %><%= c.closedBy ? ' · ' + c.closedBy.name : '' %></p>
+          <% if (c.isStart) { %>
+            <p class="text-sm text-slate-500">
+              Starting cash <%= c.startingCashChanges.length > 0 ? 'corrected to' : 'set to' %> <%= naira(c.cashLeft) %>
+              <% if (c.startingCashChanges.length > 0) { %> · <%= c.startingCashChanges.length %> correction<%= c.startingCashChanges.length === 1 ? '' : 's' %><% } %>
+            </p>
+          <% } else { %>
+            <p class="text-sm text-slate-500">
+              Cash: expected <%= naira(c.expectedCash) %>, counted <%= naira(c.countedCash) %>
+              · <span class="font-semibold <%= c.cashDifference === 0 ? 'text-emerald-700' : 'text-red-700' %>"><%= diffText(c.cashDifference) %></span>
+            </p>
+            <p class="text-sm text-slate-500">
+              Transfers: expected <%= naira(c.transferIn) %>, counted <%= naira(c.countedTransfer) %>
+              · <span class="font-semibold <%= c.transferDifference === 0 ? 'text-emerald-700' : 'text-red-700' %>"><%= diffText(c.transferDifference) %></span>
+            </p>
+            <% if (c.note) { %><p class="text-sm text-slate-500">Note: <%= c.note %></p><% } %>
+          <% } %>
+        </a>
+      </li>
+      <% }); %>
+    </ul>
+  </section>
+</main>
+<%- include('partials/footer') %>

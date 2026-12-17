@@ -1,0 +1,85 @@
+<%- include('partials/header') %>
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% const stamp = (d) => new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' }); %>
+<% const diffText = (n) => n === 0 ? 'Matched' : (n > 0 ? naira(n) + ' extra' : naira(-n) + ' missing'); %>
+<% const kindLabel = { sale: 'Sales', debt: 'Customer debt payments', return: 'Refunds to customers', purchase: 'Purchases', supplier: 'Payments to suppliers', expense: 'Expenses', void: 'Reversals' }; %>
+<main class="mx-auto max-w-2xl space-y-6 p-4">
+  <a href="/owner/closing/history" class="text-sm font-semibold text-slate-600">&larr; Past closings</a>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="text-lg font-bold"><%= closing.isStart ? 'Starting cash' : 'Closing' %></h2>
+    <p class="text-sm text-slate-500">
+      Saved <%= stamp(closing.closedAt) %><%= closing.closedBy ? ' by ' + closing.closedBy.name : '' %>
+    </p>
+    <% if (!closing.isStart) { %>
+      <p class="text-sm text-slate-500">
+        Covers everything recorded <%= closing.periodStart ? 'from ' + stamp(closing.periodStart) : 'from the beginning' %>
+        up to (but not including) <%= stamp(closing.closedAt) %>.
+      </p>
+    <% } %>
+    <% if (closing.note) { %><p class="mt-2 text-sm">Note: <%= closing.note %></p><% } %>
+  </section>
+
+  <% if (closing.isStart) { %>
+    <section class="rounded-xl border border-slate-200 bg-white p-4">
+      <p class="text-sm text-slate-500">Current starting cash</p>
+      <p class="text-2xl font-bold"><%= naira(closing.cashLeft) %></p>
+      <% if (closing.startingCashChanges.length > 0) { %>
+        <h3 class="mt-4 font-bold">Starting cash corrections</h3>
+        <ul class="mt-2 divide-y divide-slate-200 text-sm">
+          <% closing.startingCashChanges.forEach(function (change) { %>
+            <li class="py-2">
+              <p><%= naira(change.previousCash) %> changed to <%= naira(change.correctedCash) %></p>
+              <p class="text-slate-500">
+                <%= stamp(change.changedAt) %><%= change.changedBy ? ' by ' + change.changedBy.name : '' %>
+              </p>
+            </li>
+          <% }); %>
+        </ul>
+      <% } %>
+    </section>
+  <% } else { %>
+    <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 class="font-bold">Cash</h3>
+      <div class="flex justify-between"><span>Starting cash</span><span><%= naira(closing.openingCash) %></span></div>
+      <div class="flex justify-between text-emerald-700"><span>Cash that came in</span><span>+ <%= naira(closing.cashIn) %></span></div>
+      <div class="flex justify-between text-red-700"><span>Cash that went out</span><span>- <%= naira(closing.cashOut) %></span></div>
+      <div class="flex justify-between border-t border-slate-200 pt-2 font-bold"><span>Expected</span><span><%= naira(closing.expectedCash) %></span></div>
+      <div class="flex justify-between font-bold"><span>Counted</span><span><%= naira(closing.countedCash) %></span></div>
+      <div class="flex justify-between font-bold <%= closing.cashDifference === 0 ? 'text-emerald-700' : 'text-red-700' %>">
+        <span>Difference</span><span><%= diffText(closing.cashDifference) %></span>
+      </div>
+      <div class="flex justify-between"><span>Taken out</span><span><%= naira(closing.cashTakenOut) %></span></div>
+      <div class="flex justify-between"><span>Left in the drawer</span><span><%= naira(closing.cashLeft) %></span></div>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 class="font-bold">Transfers received</h3>
+      <div class="flex justify-between"><span>Expected</span><span><%= naira(closing.transferIn) %></span></div>
+      <div class="flex justify-between font-bold"><span>Counted (bank app)</span><span><%= naira(closing.countedTransfer) %></span></div>
+      <div class="flex justify-between font-bold <%= closing.transferDifference === 0 ? 'text-emerald-700' : 'text-red-700' %>">
+        <span>Difference</span><span><%= diffText(closing.transferDifference) %></span>
+      </div>
+      <div class="flex justify-between text-sm text-slate-500"><span>Paid out (for information)</span><span><%= naira(closing.transferOut) %></span></div>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4">
+      <h3 class="mb-2 font-bold">What these figures were made of</h3>
+      <% if (breakdown.length === 0) { %>
+        <p class="text-slate-500">Nothing was recorded in this period.</p>
+      <% } %>
+      <ul class="divide-y divide-slate-200 text-sm">
+        <% breakdown.forEach(function (row) { %>
+        <li class="flex justify-between py-2">
+          <span><%= kindLabel[row.kind] || row.kind %> · <%= row.method %></span>
+          <span class="font-semibold <%= row.direction === 'in' ? 'text-emerald-700' : 'text-red-700' %>">
+            <%= row.direction === 'in' ? '+' : '-' %> <%= naira(row.total) %>
+          </span>
+        </li>
+        <% }); %>
+      </ul>
+    </section>
+    <% if (review) { %><%- include('partials/review', { review: review }) %><% } %>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

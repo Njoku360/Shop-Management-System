@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Sales | Shop OS</title>
+        <link rel="icon" type="image/png" href="/icons/icon-512.png">
+        <link href="/app/css/tailwind.css" rel="stylesheet">
+        <link rel="manifest" href="/manifest.json">
+        <meta name="theme-color" content="#047857">
+    </head>
+    <body class="min-h-screen bg-slate-100 pb-28 text-slate-800">
+        <header class="sticky top-0 z-10 bg-white text-slate-800">
+            <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+                <div class="flex items-center gap-2">
+                    <button id="mobile-nav-toggle" type="button" aria-label="Open navigation menu"
+                            aria-expanded="false" aria-controls="main-navigation"
+                            class="rounded-lg border border-slate-300 p-2 sm:hidden">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <span class="rounded-full bg-emerald-500 px-3 py-2 text-sm font-medium text-white">Sales</span>
+                </div>
+                <span id="status" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">Online</span>
+            </div>
+            <button id="navigation-backdrop" type="button" aria-label="Close navigation menu"
+                    class="fixed inset-0 z-40 hidden bg-slate-950/50 sm:hidden"></button>
+            <nav id="main-navigation" aria-label="Main navigation" aria-hidden="true" inert
+                 class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col gap-3 overflow-y-auto bg-white p-4 shadow-xl transition-transform duration-300 ease-out sm:static sm:z-auto sm:mx-auto sm:w-auto sm:max-w-2xl sm:translate-x-0 sm:flex-row sm:items-center sm:gap-2 sm:overflow-visible sm:bg-transparent sm:px-4 sm:pb-3 sm:pt-0 sm:shadow-none sm:transition-none">
+                <div class="flex items-center justify-between sm:hidden">
+                    <span class="font-bold">Navigation</span>
+                    <button id="mobile-nav-close" type="button"
+                            class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Close</button>
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <a href="/owner/dashboard" data-owner-nav class="hidden rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Dashboard</a>
+                    <a href="/owner/users" data-owner-nav class="hidden rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Users</a>
+                    <a href="/owner/products" data-owner-nav class="hidden rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Products</a>
+                    <a href="/owner/stock" data-owner-nav class="hidden rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Stock</a>
+                    <a href="/app/" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Sales</a>
+                </div>
+                <div class="flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:border-0 sm:pt-0">
+                    <a href="/account/password" data-owner-nav class="hidden rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Change password</a>
+                    <form method="POST" action="/logout" data-logout>
+                        <button type="submit" class="rounded-full bg-red-100 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-200">
+                            Log out
+                        </button>
+                    </form>
+                </div>
+            </nav>
+        </header>
+
+        <main class="mx-auto max-w-2xl px-4 py-4">
+            <div id="message" class="hidden mb-3 rounded-lg px-4 py-3"></div>
+            <input
+                id="search"
+                type="search"
+                autocomplete="off"
+                placeholder="Search product or scan barcode..."
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3
+                    text-base focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+            >
+            <button
+                id="openScanner"
+                type="button"
+                class="mt-2 flex w-full items-center justify-center gap-2 rounded-lg
+                    bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800"
+            >
+                <span aria-hidden="true">▦</span>
+                Scan barcode with camera
+            </button>
+            <ul id="results" aria-label="Products"
+                class="mt-2 max-h-64 divide-y divide-slate-200 overflow-y-auto overscroll-contain rounded-xl bg-white shadow"></ul>
+
+            <h2 class="mt-6 text-lg font-bold">Cart</h2>
+            <p id="emptyCart" class="mt-2 text-slate-500">Nothing added yet. Search for a product above</p>
+            <ul id="cart" class="mt-2 divide-y divide-slate-200 overflow-hidden rounded-xl bg-white shadow"></ul>
+        </main>
+
+        <!-- Camera barcode scanner -->
+        <div
+            id="scannerSheet"
+            class="fixed inset-0 z-50 hidden bg-slate-950/90 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="scannerTitle"
+        >
+            <div class="mx-auto flex min-h-full max-w-lg flex-col justify-center">
+                <div class="mb-3 flex items-center justify-between text-white">
+                    <h2 id="scannerTitle" class="text-lg font-bold">
+                        Scan product barcode
+                    </h2>
+
+                    <button
+                        id="closeScanner"
+                        type="button"
+                        class="rounded-lg bg-white/10 px-4 py-2 font-semibold"
+                    >
+                        Close
+                    </button>
+                </div>
+
+                <div class="overflow-hidden rounded-xl bg-black">
+                    <video
+                        id="scannerVideo"
+                        class="block max-h-[65vh] min-h-64 w-full object-cover"
+                        autoplay
+                        muted
+                        playsinline
+                    ></video>
+                </div>
+
+                <p
+                    id="scannerMessage"
+                    class="mt-3 text-center text-sm text-white"
+                    aria-live="polite"
+                >
+                    Point your camera at the product barcode.
+                </p>
+
+                <button
+                    id="stopScanner"
+                    type="button"
+                    class="mt-4 w-full rounded-lg bg-red-600 px-4 py-3 font-semibold text-white"
+                >
+                    Stop camera
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom ba: total and Pay-->
+        <div class="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white shadow-lg">
+            <div class="mx-auto max-w-2xl px-4 py-3">
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-xs text-slate-500">Total</p>
+                    <p id="total" class="text-xl font-bold">₦0</p>
+                </div>
+                <button
+                    id="payButton"
+                    type="button"
+                    disabled
+                    class="mt-2 w-full rounded-xl bg-emerald-600 px-8 py-3 text-lg font-semibold text-white hover:bg-emerald-700 disabled:bg-slate-300"
+                >
+                    Pay
+                </button>
+            </div>
+        </div>
+
+        <!-- Sheet 1: choose packet or carton -->
+        <div id="unitSheet" class="hidden fixed inset-0 z-20 bg-black/40">
+            <div class="absolute inset-x-0 bottom-0 mx-auto max-2xl rounded-t-2xl bg-white p-5 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h2 id="unitTitle" class="text-lg font-bold"></h2>
+                    <button id="unitClose" type="button" class="rounded-lg bg-slate-200 px-3 py-2 text-sm">Close</button>
+                </div>
+                <div id="unitButtons" class="mt-4 grid gap-2"></div>
+            </div>
+        </div>
+
+        <!-- Sheet 2: payment -->
+        <div id="paySheet" class="hidden fixed inset-0 z-30 bg-black/40">
+            <div class="absolute inset-x-0 bottom-0 mx-auto max-2xl rounded-t-2xl bg-white p-5 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold">Payment</h2>
+                    <button id="payClose" type="button" class="rounded-lg bg-slate-200 px-3 py-2 text-sm">Close</button>
+                </div>
+            
+                <p id="payTotal" class="mt-1 text-3xl font-bold">₦0</p>
+
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                    <button type="button" data-method="cash" class="method-btn rounded-lg border px-3 py-3 font-semibold">Cash</button>
+                    <button type="button" data-method="transfer" class="method-btn rounded-lg border px-3 py-3 font-semibold">Transfer</button>
+                    <button type="button" data-method="split" class="method-btn rounded-lg border px-3 py-3 font-semibold">Split</button>
+                    <button type="button" id="creditButton" data-method="credit" hidden
+                        class="method-btn rounded-lg border border-slate-300 px-3 py-3 font-semibold">
+                        Credit
+                    </button>
+                    <button type="button" id="useCreditButton" data-method="storecredit" hidden
+                        class="method-btn rounded-lg border border-slate-300 px-3 py-3 font-semibold">
+                        Use credit
+                    </button>
+                </div>
+
+                <p id="payFormError" class="hidden mt-3 rounded-lg bg-red-100 px-3 py-2 text-sm text-red-800" role="alert" aria-live="polite"></p>
+
+                <div id="cashBox" class="mt-4">
+                    <label for="cashGiven" class="block text-sm font-semibold">
+                    Cash given by the customer <span class="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                        id="cashGiven"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        inputmode="decimal"
+                        class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 text-base
+                            focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                    >
+                    <p id="changeText" class="mt-2 text-lg font-semibold text-emerald-700"></p>
+                </div>
+
+                <div id="splitBox" class="hidden mt-4">
+                    <label for="splitCash" class="block text-sm font-semibold">
+                        Cash part
+                    </label>
+                    <input
+                        id="splitCash"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        inputmode="decimal"
+                        class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 text-base
+                            focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                    >
+                    <p id="splitText" class="mt-2 text-lg font-semibold text-slate-700"></p>
+                </div>
+
+                <div id="creditBox" class="hidden mt-4 space-y-3">
+                    <div id="creditPicked" class="hidden rounded-lg bg-emerald-50 p-3">
+                        <p class="text-sm text-slate-600">Customer</p>
+                        <p id="creditPickedName" class="font-semibold"></p>
+                        <button type="button" id="creditChange" class="mt-1 text-sm font-semibold text-emerald-800">Change customer</button>
+                    </div>
+
+                    <div id="creditFinder">
+                        <label for="customerSearch" class="mb-1 block text-sm font-semibold">Customer</label>
+                        <input id="customerSearch" autocomplete="off" placeholder="Type a name"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                        <div id="customerResults" class="mt-2 space-y-1"></div>
+
+                        <details class="mt-2">
+                        <summary class="cursor-pointer text-sm font-semibold text-emerald-800">New customer</summary>
+                        <div class="mt-2 space-y-2">
+                            <input id="newName" placeholder="Name" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                            <input id="newPhone" placeholder="Phone (optional)" inputmode="tel"
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                            <p id="payError" class="text-sm text-red-700" role="alert"></p>
+                            <button type="button" id="newCustomerSave"
+                                    class="w-full rounded-lg border border-emerald-700 px-3 py-2 font-semibold text-emerald-800">
+                            Add and choose
+                            </button>
+                        </div>
+                        </details>
+                    </div>
+
+                    <div>
+                        <label for="creditPaid" class="mb-1 block text-sm font-semibold">Paid now (optional)</label>
+                        <div class="flex gap-2">
+                        <input id="creditPaid" type="number" inputmode="decimal" min="0" step="any" placeholder="0"
+                                class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                        <select id="creditPaidMethod" class="rounded-lg border border-slate-300 px-3 py-2">
+                            <option value="cash">Cash</option>
+                            <option value="transfer">Transfer</option>
+                        </select>
+                    </div>
+                </div>
+
+                <p id="creditText" class="font-semibold"></p>
+                </div>
+                
+                <div id="useCreditBox" class="hidden mt-4 space-y-3">
+                    <div id="useCreditPicked" class="hidden rounded-lg bg-emerald-50 p-3">
+                        <p class="text-sm text-slate-600">Customer</p>
+                        <p id="useCreditName" class="font-semibold"></p>
+                        <button type="button" id="useCreditChange" class="mt-1 text-sm font-semibold text-emerald-800">Change customer</button>
+                    </div>
+
+                    <div id="useCreditFinder">
+                        <label for="useCreditSearch" class="mb-1 block text-sm font-semibold">Customer with credit</label>
+                        <input id="useCreditSearch" autocomplete="off" placeholder="Type a name"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                        <div id="useCreditResults" class="mt-2 space-y-1"></div>
+                    </div>
+
+                    <div>
+                        <label for="useCreditRestMethod" class="mb-1 block text-sm font-semibold">If credit is not enough, the rest is paid by</label>
+                        <select id="useCreditRestMethod" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                        <option value="cash">Cash</option>
+                        <option value="transfer">Transfer</option>
+                        </select>
+                    </div>
+
+                    <p id="useCreditText" class="font-semibold"></p>
+                </div>
+                <button
+                    id="confirmPay"
+                    type="button"
+                    class="mt-5 w-full rounded-xl bg-emerald-600 py-4 text-lg font-semibold
+                        text-white hover:bg-emerald-700 disabled:bg-slate-300"
+                >
+                    Confirm sale
+                </button>
+            </div>
+        </div>
+        <script src="/app/mobile-nav.js"></script>
+        <script src="/app/csrf.js"></script>
+        <script src="/app/local-db.js"></script>
+        <script src="/app/sync.js"></script>
+        <script src="/app/barcode-scanner.js"></script>
+        <script src="/app/sales.js"></script>
+        <script src="/logout.js"></script>
+    </body>
+</html>

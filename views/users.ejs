@@ -1,0 +1,134 @@
+<%- include('partials/header') %>
+
+<!-- User's page -->
+<div class="mb-4 rounded-xl bg-white p-6 shadow">
+    <h1 class="text-xl font-bold">Add an attendant</h1>
+    <p class="mt-1 text-sm text-slate-500">
+        Give a password or Gmail address for Google sign-in, or both.
+    </p>
+
+    <!-- Form for adding an attendant -->
+    <form method="POST" action="/owner/users" class="mt-4">
+        <label for="name" class="block text-sm font-semibold">Full name</label>
+        <input
+            id="name"
+            name="name"
+            required
+            class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 text-base
+                focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        >
+
+        <label for="username" class="mt-4 block text-sm font-semibold">Username</label>
+        <input
+            id="username"
+            name="username"
+            autocapitalize="none"
+            minlength="5"
+            required
+            class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 text-base
+                focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        >
+
+        <label for="password" class="mt-4 block text-sm font-semibold">Password</label>
+        <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 text-base
+                focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        >
+
+        <label for="email" class="mt-4 block text-sm font-semibold">
+            Gmail address<span class="font-normal text-slate-400"> (for Google sign in(optional))</span>
+        </label>
+        <input
+            id="email"
+            name="email"
+            type="email"
+            class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 text-base
+                focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        >
+
+        <button
+            type="submit"
+            class="mt-5 w-full rounded-lg bg-emerald-700 py-3 font-semibold text-white hover:bg-emerald-800"
+        >
+            Add attendant
+        </button>    
+    </form>
+</div>
+
+<div class="rounded-xl bg-white p-6 shadow">
+    <h2 class="text-xl font-bold"> People in your shop</h2>
+
+    <!-- Attendants in the owner's shop -->
+    <ul class="mt-3 divide-y divide-slate-200">
+        <!-- Each of the attendant's details(name, username and email(if available)) is being dsiplayed-->
+        <% users.forEach(person => { %>
+            <li class="space-y-3 py-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="break-words font-semibold"><%= person.name %></p>
+                        <p class="break-all text-sm text-slate-500">
+                            <%= person.username %>
+                            <% if (person.email) { %> · <%= person.email %><% } %>
+                        </p>
+                        <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span class="rounded-full bg-slate-200 px-2 py-0.5"><%= person.role %></span>
+                            <% if (!person.active) { %>
+                                <span class="rounded-full bg-red-100 px-2 py-0.5 text-red-700">deactivated</span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (person.id !== user.id) { %>
+                        <form method="POST" action="/owner/users/<%= person.id %>/toggle" class="shrink-0">
+                            <button type="submit"
+                                class="rounded-lg border px-3 py-2 text-sm font-semibold <%= person.active ? 'border-red-300 text-red-700' : 'border-slate-300 text-slate-700' %>">
+                                <%= person.active ? 'Deactivate' : 'Activate' %>
+                            </button>
+                        </form>
+                    <% } %>
+                </div>
+
+                <% if (person.role === 'attendant') { %>
+                    <div class="space-y-3 rounded-lg bg-slate-50 p-3">
+                        <a href="/owner/staff/<%= person.id %>"
+                           class="block text-right text-sm font-semibold text-emerald-700 underline underline-offset-2">Pay history</a>
+                        <form method="POST" action="/owner/users/<%= person.id %>/email"
+                              class="flex flex-col gap-2 sm:flex-row">
+                            <label class="sr-only" for="email-<%= person.id %>">Google email for <%= person.name %></label>
+                            <input id="email-<%= person.id %>" name="email" type="email" required
+                                autocomplete="email" value="<%= person.email || '' %>" placeholder="Google email"
+                                class="w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <button type="submit"
+                                class="shrink-0 rounded-lg border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
+                                Save Google email
+                            </button>
+                        </form>
+                        <p class="text-xs text-slate-500">The attendant must sign in with this verified Google account.</p>
+                        <form method="POST" action="/owner/users/<%= person.id %>/password"
+                              class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <label class="sr-only" for="password-<%= person.id %>">New password for <%= person.name %></label>
+                            <input id="password-<%= person.id %>" name="password" type="password" minlength="8"
+                                required autocomplete="new-password" placeholder="New password"
+                                class="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <label class="sr-only" for="confirm-<%= person.id %>">Confirm new password for <%= person.name %></label>
+                            <input id="confirm-<%= person.id %>" name="confirm" type="password" minlength="8"
+                                required autocomplete="new-password" placeholder="Confirm password"
+                                class="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <button type="submit"
+                                class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 sm:col-span-2 sm:justify-self-start">
+                                Reset password
+                            </button>
+                        </form>
+                    </div>
+                <% } %>
+            </li>
+        <% }) %>
+    </ul>
+</div>
+
+<%- include('partials/footer') %>

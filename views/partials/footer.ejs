@@ -1,0 +1,14 @@
+</main>
+<script>
+    document.querySelectorAll('[data-flash-message]').forEach((message) => {
+        window.setTimeout(() => message.remove(), 5000)
+    })
+</script>
+<script src="/app/local-db.js"></script>
+<script src="/app/csrf.js"></script>
+<script src="/app/sync.js"></script>
+<script src="/csrf-form.js"></script>
+<script src="/password-visibility.js"></script>
+<script src="/logout.js"></script>
+</body>
+</html>

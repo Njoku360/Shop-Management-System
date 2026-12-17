@@ -1,0 +1,93 @@
+<%- include('partials/header') %>
+<main id="purchaseForm" data-client-id="<%= clientId %>" class="mx-auto max-w-2xl space-y-6 p-4">
+  <a href="/owner/purchases" class="text-sm font-semibold text-slate-600">&larr; All purchases</a>
+
+  <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="text-lg font-bold">New purchase</h2>
+    <div>
+      <label for="supplier" class="mb-1 block text-sm font-semibold">Supplier</label>
+      <select id="supplier" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+        <option value="">No supplier (paid in full)</option>
+        <% suppliers.forEach(function (s) { %>
+          <option value="<%= s.id %>" data-credit="<%= supplierCredits[s.id] || 0 %>"><%= s.name %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div>
+      <label for="date" class="mb-1 block text-sm font-semibold">Date the goods came in</label>
+      <input id="date" type="date" value="<%= today %>" max="<%= today %>"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2">
+    </div>
+  </section>
+
+  <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <h3 class="font-bold">Items</h3>
+    <div id="rows" class="space-y-3"></div>
+    <button type="button" id="addRow"
+            class="w-full rounded-lg border border-emerald-700 px-3 py-2 font-semibold text-emerald-800">
+      Add item
+    </button>
+  </section>
+
+  <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <div class="flex items-center justify-between">
+      <p class="font-semibold">Total</p>
+      <p id="total" class="text-xl font-bold">₦0.00</p>
+    </div>
+    <div>
+      <label for="paid" class="mb-1 block text-sm font-semibold">Paid now</label>
+      <div class="flex gap-2">
+        <input id="paid" type="number" inputmode="decimal" min="0" step="any" placeholder="0"
+               class="block w-full min-w-0 max-w-full rounded-lg border border-slate-300 px-3 py-2">
+        <select id="paidMethod" class="block w-full min-w-0 max-w-full rounded-lg border border-slate-300 px-3 py-2">
+          <option value="cash">Cash</option>
+          <option value="transfer">Transfer</option>
+          <option value="owner">My own pocket (not counted at closing)</option>
+        </select>
+      </div>
+      <p class="text-sm text-slate-500">Choose your own pocket if you paid personally; it won't affect the shop's closing totals.</p>
+      <div id="creditBox" class="hidden">
+        <label for="creditUsed" class="mb-1 block text-sm font-semibold">Supplier credit to use</label>
+        <input id="creditUsed" type="number" inputmode="decimal" min="0" step="any" placeholder="0"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2">
+        <p id="creditAvailable" class="mt-1 text-sm text-emerald-700"></p>
+      </div>
+      <p id="owed" class="mt-1 text-sm font-semibold"></p>
+    </div>
+    <div>
+      <label for="note" class="mb-1 block text-sm font-semibold">Note (optional)</label>
+      <input id="note" maxlength="300" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+    </div>
+    <p id="error" class="font-semibold text-red-700"></p>
+    <button type="button" id="save" class="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white">
+      Save purchase
+    </button>
+  </section>
+</main>
+
+<datalist id="productNames">
+  <% productData.forEach(function (p) { %><option value="<%= p.name %>"></option><% }); %>
+</datalist>
+
+<template id="rowTemplate">
+  <div data-row class="space-y-2 rounded-lg border border-slate-200 p-3">
+    <input class="p-name w-full rounded-lg border border-slate-300 px-3 py-2" list="productNames"
+           placeholder="Product name" autocomplete="off">
+    <div class="grid grid-cols-3 gap-2">
+      <select class="p-unit rounded-lg border border-slate-300 px-2 py-2"></select>
+      <input class="p-qty rounded-lg border border-slate-300 px-3 py-2" type="number" inputmode="decimal"
+             min="1" step="1" placeholder="Quantity">
+      <input class="p-cost rounded-lg border border-slate-300 px-3 py-2" type="number" inputmode="decimal"
+             min="0" step="any" placeholder="Cost each">
+    </div>
+    <p class="p-warn hidden text-sm font-semibold text-amber-700"></p>
+    <div class="flex items-center justify-between">
+      <p class="p-line font-semibold"></p>
+      <button type="button" class="p-remove text-sm font-semibold text-red-700">Remove</button>
+    </div>
+  </div>
+</template>
+
+<script type="application/json" id="productData"><%- JSON.stringify(productData).replace(/</g, '\\u003c') %></script>
+<script src="/app/purchase-form.js"></script>
+<%- include('partials/footer') %>

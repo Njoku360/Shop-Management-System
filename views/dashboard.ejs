@@ -1,0 +1,122 @@
+<%- include('partials/header') %>
+
+<div class="rounded-xl bg-white p-6 shadow">
+    <h1 class="text-2xl font-bold">Welcome, <%= user.name %></h1>
+    <p class="mt-2 text-slate-600">
+        You are signed in as the owner.
+    </p>
+    <nav aria-label="Owner management" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <a
+            href="/owner/users"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Manage Attendants
+        </a>
+        <a
+            href="/owner/debtors"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Customers
+        </a>
+        <a
+            href="/owner/suppliers"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Suppliers
+        </a>
+        <a
+            href="/owner/purchases"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Purchases
+        </a>
+        <a
+            href="/owner/expenses"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Expenses
+        </a>
+        <a
+            href="/owner/sales"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Sales Made
+        </a>
+        <a
+            href="/owner/reports"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Reports
+        </a>
+        <a
+            href="/owner/closing"
+            class="block rounded-lg bg-emerald-500 px-4 py-3 text-center font-semibold text-white hover:bg-emerald-700"
+        >
+            Close the day
+        </a>
+    </nav>
+</div>
+
+<%
+  const money = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
+  const s = summary;
+%>
+
+<div class="max-w-3xl mx-auto p-4">
+  <h2 class="text-xl font-bold mb-4">Today's overview</h2>
+
+  <!-- Today -->
+  <div class="grid grid-cols-2 gap-3 mb-3">
+    <div class="bg-white rounded border border-gray-200 p-4">
+      <p class="text-xs text-gray-500">Net sales today (<%= s.salesCount %> sales)</p>
+      <p class="text-xl font-bold"><%= money(s.netSales) %></p>
+    </div>
+    <div class="bg-white rounded border border-gray-200 p-4">
+      <p class="text-xs text-gray-500">Gross profit</p>
+      <p class="text-xl font-bold <%= s.grossProfit >= 0 ? 'text-green-700' : 'text-red-600' %>"><%= money(s.grossProfit) %></p>
+    </div>
+    <div class="bg-white rounded border border-gray-200 p-4">
+      <p class="text-xs text-gray-500">Expenses today</p>
+      <p class="text-xl font-bold"><%= money(s.expensesTotal) %></p>
+    </div>
+    <div class="bg-white rounded border border-gray-200 p-4">
+      <p class="text-xs text-gray-500">Net profit</p>
+      <p class="text-xl font-bold <%= s.netProfit >= 0 ? 'text-green-700' : 'text-red-600' %>"><%= money(s.netProfit) %></p>
+    </div>
+  </div>
+  <a href="/owner/reports" class="inline-block text-sm text-green-700 underline mb-6">See week, month and custom reports</a>
+
+  <!-- Owed -->
+  <div class="grid grid-cols-2 gap-3 mb-6">
+    <a href="/owner/debtors" class="bg-white rounded border border-gray-200 p-4 block">
+      <p class="text-xs text-gray-500">Owed to you (<%= owedToYou.count %> customer<%= owedToYou.count === 1 ? '' : 's' %>)</p>
+      <p class="text-xl font-bold text-green-700"><%= money(owedToYou.total) %></p>
+    </a>
+    <a href="/owner/suppliers" class="bg-white rounded border border-gray-200 p-4 block">
+      <p class="text-xs text-gray-500">You owe (<%= owedByYou.count %> supplier<%= owedByYou.count === 1 ? '' : 's' %>)</p>
+      <p class="text-xl font-bold text-red-600"><%= money(owedByYou.total) %></p>
+    </a>
+  </div>
+
+  <!-- Stock problems -->
+  <div class="bg-white rounded border border-gray-200 mb-6">
+    <div class="p-3 font-semibold border-b border-gray-100">Stock problems</div>
+    <% if (!stockProblems.length) { %>
+      <div class="p-3 text-sm text-gray-500">None. Every product has stock of zero or more.</div>
+    <% } else { %>
+      <% stockProblems.forEach(function(p) { %>
+        <a href="/owner/stock" class="flex justify-between p-3 border-b border-gray-100 last:border-0">
+          <span><%= p.name %></span>
+          <span class="text-red-600 font-semibold"><%= p.stock %> <%= p.unit || '' %></span>
+        </a>
+      <% }) %>
+      <div class="p-3 text-xs text-gray-500">
+        Negative stock means more was sold than was recorded as received. Count the shelf and adjust on the Stock page.
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Keep your existing links/buttons here if the old dashboard had any -->
+</div>
+
+<%- include('partials/footer') %>

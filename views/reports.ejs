@@ -1,0 +1,96 @@
+<%- include('partials/header') %>
+
+<%
+  const money = (n) => '₦' + Number(n || 0).toLocaleString('en-NG', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const tab = (key) => period.key === key
+    ? 'bg-green-600 text-white'
+    : 'bg-white text-gray-700 border border-gray-300';
+%>
+
+<div class="max-w-3xl mx-auto p-4">
+  <h1 class="text-2xl font-bold mb-1">Reports</h1>
+  <p class="text-gray-500 mb-4"><%= period.label %></p>
+
+  <% if (rangeError) { %>
+    <div class="mb-4 rounded bg-red-100 text-red-800 p-3 text-sm"><%= rangeError %></div>
+  <% } %>
+
+  <!-- Quick buttons -->
+  <div class="flex flex-wrap gap-2 mb-4">
+    <a href="/owner/reports?range=today" class="px-4 py-2 rounded <%= tab('today') %>">Today</a>
+    <a href="/owner/reports?range=week" class="px-4 py-2 rounded <%= tab('week') %>">This week</a>
+    <a href="/owner/reports?range=month" class="px-4 py-2 rounded <%= tab('month') %>">This month</a>
+  </div>
+
+  <!-- Custom range -->
+  <form method="GET" action="/owner/reports" class="flex flex-wrap items-end gap-2 mb-6 p-3 bg-white rounded border border-gray-200">
+    <input type="hidden" name="range" value="custom">
+    <div>
+      <label class="block text-xs text-gray-500">From</label>
+      <input type="date" name="from" value="<%= fromValue %>" required class="border border-gray-300 rounded px-2 py-1">
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500">To</label>
+      <input type="date" name="to" value="<%= toValue %>" required class="border border-gray-300 rounded px-2 py-1">
+    </div>
+    <button class="px-4 py-2 rounded <%= period.key === 'custom' ? 'bg-green-600 text-white' : 'bg-gray-800 text-white' %>">Show</button>
+  </form>
+
+  <!-- Sales -->
+  <div class="bg-white rounded border border-gray-200 divide-y divide-gray-100 mb-4">
+    <div class="flex justify-between p-3">
+      <span>Sales (<%= summary.salesCount %>)</span>
+      <span class="font-semibold"><%= money(summary.salesTotal) %></span>
+    </div>
+    <div class="flex justify-between p-3">
+      <span>Returns</span>
+      <span class="text-red-600">− <%= money(summary.returnsTotal) %></span>
+    </div>
+    <div class="flex justify-between p-3 font-semibold">
+      <span>Net sales</span>
+      <span><%= money(summary.netSales) %></span>
+    </div>
+    <div class="flex justify-between p-3">
+      <span>Cost of goods sold</span>
+      <span class="text-red-600">− <%= money(summary.costOfGoods) %></span>
+    </div>
+    <div class="flex justify-between p-3 font-semibold bg-green-50">
+      <span>Gross profit</span>
+      <span><%= money(summary.grossProfit) %></span>
+    </div>
+  </div>
+
+  <!-- Expenses -->
+  <div class="bg-white rounded border border-gray-200 divide-y divide-gray-100 mb-4">
+    <div class="p-3 font-semibold">Expenses</div>
+    <% if (!summary.expensesByCategory.length) { %>
+      <div class="p-3 text-gray-500 text-sm">No expenses in this period.</div>
+    <% } %>
+    <% summary.expensesByCategory.forEach(function(e) { %>
+      <div class="flex justify-between p-3">
+        <span><%= e.category %></span>
+        <span class="text-red-600">− <%= money(e.total) %></span>
+      </div>
+    <% }) %>
+    <div class="flex justify-between p-3 font-semibold">
+      <span>Total expenses</span>
+      <span><%= money(summary.expensesTotal) %></span>
+    </div>
+  </div>
+
+  <!-- Net profit -->
+  <div class="rounded p-4 mb-4 flex justify-between text-lg font-bold <%= summary.netProfit >= 0 ? 'bg-green-600 text-white' : 'bg-red-600 text-white' %>">
+    <span>Net profit</span>
+    <span><%= money(summary.netProfit) %></span>
+  </div>
+
+  <div class="text-sm text-gray-500">
+    Credit given in this period: <span class="font-semibold"><%= money(summary.creditGiven) %></span>
+    (sold but not yet paid for; it is already inside sales above).
+  </div>
+</div>
+
+<%- include('partials/footer') %>

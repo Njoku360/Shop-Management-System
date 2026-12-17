@@ -1,0 +1,96 @@
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% const stamp = (d) => new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' }); %>
+<section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+  <h3 class="font-bold">To review <% if (review.total > 0) { %><span class="text-amber-700">(<%= review.total %>)</span><% } %></h3>
+
+  <% if (review.total === 0) { %>
+    <p class="text-slate-500">Nothing to review in this period.</p>
+  <% } %>
+
+  <% if (review.voidedSales.length > 0) { %>
+  <details>
+    <summary class="cursor-pointer font-semibold">Voided sales (<%= review.voidedSales.length %>)</summary>
+    <ul class="mt-2 space-y-2 text-sm">
+      <% review.voidedSales.forEach(function (s) { %>
+        <li>
+          <%= naira(s.total) %> · <%= stamp(s.voidedAt) %><%= s.voidedBy ? ' · voided by ' + s.voidedBy.name : '' %>
+          <% if (s.user) { %> · sold by <%= s.user.name %><% } %>
+          <br><span class="text-slate-500">Reason: <%= s.voidReason %></span>
+        </li>
+      <% }); %>
+    </ul>
+  </details>
+  <% } %>
+
+  <% if (review.returns.length > 0) { %>
+  <details>
+    <summary class="cursor-pointer font-semibold">Returns (<%= review.returns.length %>)</summary>
+    <ul class="mt-2 space-y-2 text-sm">
+      <% review.returns.forEach(function (r) { %>
+        <li>
+          <%= naira(r.total) %> · <%= stamp(r.returnedAt) %><%= r.customer ? ' · ' + r.customer.name : '' %>
+          <br><span class="text-slate-500">
+            Refunded <%= naira(r.refundAmount) %>, held as credit <%= naira(r.creditHeld) %> · Reason: <%= r.reason %>
+          </span>
+        </li>
+      <% }); %>
+    </ul>
+  </details>
+  <% } %>
+
+  <% if (review.offlineCredit.length > 0) { %>
+  <details>
+    <summary class="cursor-pointer font-semibold">Credit sales made offline (<%= review.offlineCredit.length %>)</summary>
+    <ul class="mt-2 space-y-2 text-sm">
+      <% review.offlineCredit.forEach(function (s) { %>
+        <li>
+          <%= naira(s.creditAmount) %> on credit · <%= stamp(s.occurredAt) %>
+          <%= s.customer ? ' · ' + s.customer.name : '' %><%= s.user ? ' · by ' + s.user.name : '' %>
+        </li>
+      <% }); %>
+    </ul>
+  </details>
+  <% } %>
+
+  <% if (review.voidedPurchases.length > 0) { %>
+  <details>
+    <summary class="cursor-pointer font-semibold">Voided purchases (<%= review.voidedPurchases.length %>)</summary>
+    <ul class="mt-2 space-y-2 text-sm">
+      <% review.voidedPurchases.forEach(function (p) { %>
+        <li>
+          <%= naira(p.total) %> · <%= p.supplier ? p.supplier.name : 'No supplier' %> · <%= stamp(p.voidedAt) %>
+          <br><span class="text-slate-500">Reason: <%= p.voidReason %></span>
+        </li>
+      <% }); %>
+    </ul>
+  </details>
+  <% } %>
+
+  <% if (review.voidedExpenses.length > 0) { %>
+  <details>
+    <summary class="cursor-pointer font-semibold">Voided expenses (<%= review.voidedExpenses.length %>)</summary>
+    <ul class="mt-2 space-y-2 text-sm">
+      <% review.voidedExpenses.forEach(function (e) { %>
+        <li>
+          <%= e.category %> · <%= naira(e.amount) %> · <%= stamp(e.voidedAt) %>
+          <br><span class="text-slate-500">Reason: <%= e.voidReason %></span>
+        </li>
+      <% }); %>
+    </ul>
+  </details>
+  <% } %>
+
+  <% if (review.negativeStock.length > 0) { %>
+  <details>
+    <summary class="cursor-pointer font-semibold">Products with negative stock (<%= review.negativeStock.length %>)</summary>
+    <p class="mt-2 text-sm text-slate-500">
+      More was sold than the records ever received. Do a stock count or record the missing delivery.
+    </p>
+    <ul class="mt-2 space-y-1 text-sm">
+      <% review.negativeStock.forEach(function (p) { %>
+        <li><%= p.name %>: <%= p.stock %> <%= p.unit %></li>
+      <% }); %>
+    </ul>
+  </details>
+  <% } %>
+</section>

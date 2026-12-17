@@ -1,0 +1,69 @@
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% if (sales.length === 0) { %>
+  <p class="mt-3 text-slate-500"><%= search ? 'No sales match your search on this day.' : 'No sales on this day.' %></p>
+<% } %>
+<ul class="mt-3 divide-y divide-slate-200">
+  <% sales.forEach(function (s) { %>
+  <li class="py-3">
+    <details>
+      <summary class="flex cursor-pointer items-center justify-between gap-3">
+        <div>
+          <p class="font-semibold <%= s.voided ? 'text-slate-400 line-through' : '' %>">
+            <%= new Date(s.occurredAt).toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }) %>
+            · <%= s.user ? s.user.name : 'Unknown' %>
+          </p>
+          <% if (s.storeCreditUsed > 0) { %> · Credit used: <%= naira(s.storeCreditUsed) %><% } %>
+          <p class="text-sm text-slate-500">
+            <% if (s.voided) { %><span class="font-semibold text-red-700">Voided</span> · <% } %>
+            <% if (s.madeOffline) { %>Made offline · <% } %>
+            <% if (s.customer && s.creditAmount > 0) { %>Credit: <%= s.customer.name %> (<%= naira(s.creditAmount) %>)<% } %>
+          </p>
+        </div>
+        <p class="font-bold <%= s.voided ? 'text-slate-400 line-through' : '' %>"><%= naira(s.total) %></p>
+      </summary>
+      <ul class="mt-2 space-y-1 text-sm text-slate-600">
+        <% s.items.forEach(function (i) { %>
+          <li><%= i.quantity %> <%= i.unitName %> × <%= i.product ? i.product.name : i.productName || 'Unknown product' %></li>
+        <% }); %>
+      </ul>
+      <% if (!s.voided) { %>
+        <a href="/owner/sales/<%= s.id %>/return?day=<%= encodeURIComponent(day) %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>&amp;page=<%= currentPage %>"
+           class="mt-3 block rounded-lg border border-slate-300 px-3 py-2 text-center text-sm font-semibold">Return items</a>
+      <% } %>
+      <% if (!s.voided) { %>
+        <form method="POST" action="/owner/sales/<%= s.id %>/void" class="void-sale-form mt-3 flex gap-2"
+              data-confirm-title="Void this sale?"
+              data-confirm-message="This action cannot be undone. The stock will be returned and the payments reversed."
+              data-confirm-label="Void sale">
+          <input type="hidden" name="day" value="<%= day %>">
+          <input type="hidden" name="q" value="<%= search %>">
+          <input type="hidden" name="page" value="<%= currentPage %>">
+          <input name="reason" required minlength="3" maxlength="200" placeholder="Reason"
+                 class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <button type="submit"
+                  class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700">Void sale</button>
+        </form>
+      <% } else if (s.voidReason) { %>
+        <p class="mt-2 text-sm text-slate-500">Reason: <%= s.voidReason %></p>
+      <% } %>
+    </details>
+  </li>
+  <% }); %>
+</ul>
+<% if (totalPages > 1) { %>
+  <nav aria-label="Sales pages" class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
+    <% if (currentPage > 1) { %>
+      <a data-live-page href="/owner/sales?page=<%= currentPage - 1 %>&amp;date=<%= encodeURIComponent(day) %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>"
+         class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Previous</a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+    <p class="text-sm text-slate-600">Page <%= currentPage %> of <%= totalPages %></p>
+    <% if (currentPage < totalPages) { %>
+      <a data-live-page href="/owner/sales?page=<%= currentPage + 1 %>&amp;date=<%= encodeURIComponent(day) %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>"
+         class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Next</a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+  </nav>
+<% } %>

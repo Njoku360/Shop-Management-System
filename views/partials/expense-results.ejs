@@ -1,0 +1,61 @@
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% const paidFromLabel = { drawer: 'Drawer cash', transfer: 'Transfer', owner: "Owner's pocket" }; %>
+<% if (expenses.length === 0) { %>
+  <p class="mt-3 text-slate-500"><%= search ? 'No expenses match your search in this month.' : 'No expenses recorded in this month.' %></p>
+<% } %>
+<ul class="mt-3 divide-y divide-slate-200">
+  <% expenses.forEach(function (e) { %>
+  <li class="flex items-center justify-between gap-3 py-3">
+    <div>
+      <p class="font-semibold">
+        <span class="<%= e.voided ? 'text-slate-400 line-through' : '' %>">
+          <%= e.category %><% if (e.staff) { %> · <%= e.staff.name %><% } %>
+        </span>
+      </p>
+      <p class="text-sm text-slate-500">
+        <% if (e.voided) { %><span class="font-semibold text-red-700">Voided</span> · <% } %>
+        <%= new Date(e.spentAt).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium' }) %>
+        · <%= paidFromLabel[e.paidFrom] %>
+        <% if (e.note) { %> · <%= e.note %><% } %>
+      </p>
+      <% if (e.voided && e.voidReason) { %>
+        <p class="mt-1 text-sm text-slate-500">Reason: <%= e.voidReason %></p>
+      <% } %>
+    </div>
+    <p class="font-bold <%= e.voided ? 'text-slate-400 line-through' : '' %>"><%= naira(e.amount) %></p>
+  </li>
+  <% if (!e.voided) { %>
+  <li class="pb-3">
+    <form method="POST" action="/owner/expenses/<%= e.id %>/void"
+          class="void-expense-form flex gap-2"
+          data-confirm-title="Void this expense?"
+          data-confirm-message="This action cannot be undone. The money will be reversed."
+          data-confirm-label="Void expense">
+      <input name="reason" required minlength="3" maxlength="200" placeholder="Reason"
+             class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <button type="submit"
+              class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700">
+        Void expense
+      </button>
+    </form>
+  </li>
+  <% } %>
+  <% }); %>
+</ul>
+<% if (totalPages > 1) { %>
+  <nav aria-label="Expense pages" class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
+    <% if (currentPage > 1) { %>
+      <a data-live-page href="/owner/expenses?page=<%= currentPage - 1 %>&amp;month=<%= encodeURIComponent(monthKey) %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>"
+         class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Previous</a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+    <p class="text-sm text-slate-600">Page <%= currentPage %> of <%= totalPages %></p>
+    <% if (currentPage < totalPages) { %>
+      <a data-live-page href="/owner/expenses?page=<%= currentPage + 1 %>&amp;month=<%= encodeURIComponent(monthKey) %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>"
+         class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Next</a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+  </nav>
+<% } %>

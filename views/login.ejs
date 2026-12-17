@@ -1,0 +1,78 @@
+<%- include('partials/header') %>
+
+<div class="mx-auto mt-6 max-w-sm rounded-xl bg-white p-6 shadow">
+    <h1 class="text-2xl font-bold">Shop Management System</h1>
+    <p class="mt-1 text-sm text-slate-500">Log in to continue</p>
+    <!-- login page-->
+    <form method="POST" action="/login" class="mt-4">
+        <label for="username" class="block text-sm font-semibold">Username</label>
+        <input
+            id="username"
+            name="username"
+            autocomplete="username"
+            autocapitalize="none"
+            required
+            class="mt-1 block box-border w-full min-w-0 rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        >
+
+        <!-- password section -->
+        <label for="password" class="mt-4 block text-sm font-semibold">Password</label>
+        <div class="relative">
+            <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3 pr-12 text-base focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+            >
+            <button
+                id="togglePassword"
+                data-password-toggle
+                type="button"
+                aria-label="Hold to show password"
+                aria-controls="password"
+                aria-pressed="false"
+                class="absolute right-2 top-1/2 -translate-y-1/2 touch-none select-none rounded p-2 text-slate-600"
+            >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+                    <path d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z"
+                          stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- submit button -->
+        <button
+            type="submit"
+            class="mt-5 w-full rounded-lg bg-emerald-400 py-3 font-semibold text-white hover:bg-emerald-600"
+        >
+            Log in
+        </button>
+    </form>
+    <p class="mt-3 text-right text-sm">
+        <a href="/forgot-password" class="font-semibold text-emerald-700 hover:underline">Forgot password?</a>
+    </p>
+    <!-- if the google form is enabled for "sign in"  -->
+    <% if (googleEnabled) { %>
+        <div class="my-4 flex items-center gap-3 text-sm text-slate-400">
+            <span class="h-px flex-1 bg-slate-200">
+                or
+            </span>
+        </div>
+
+        <a href="auth/google"
+        class="block w-full rounded-lg border border-slate-300 bg-white py-3 text-center font-medium hover:bg-slate-50"
+        >
+            Sign in with Google
+        </a>
+    <% } %>
+
+    <p class="mt-5 text-center text-sm text-slate-500">
+        New Shop?
+        <a href="/register" class="font-semibold text-emerald-600 hover:underline">Register your shop</a>
+    </p>
+</div>
+
+<%- include('partials/footer') %>

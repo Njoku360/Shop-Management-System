@@ -1,0 +1,111 @@
+<%- include('partials/header') %>
+<% const naira = (n) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+<% const stamp = (d) => new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' }); %>
+<% const kindLabel = { sale: 'Sales', debt: 'Customer debt payments', return: 'Refunds to customers', purchase: 'Purchases', supplier: 'Payments to suppliers', expense: 'Expenses', void: 'Reversals' }; %>
+<main class="mx-auto max-w-2xl space-y-6 p-4">
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <div class="flex items-center justify-between gap-4">
+      <h2 class="text-lg font-bold">Close the day</h2>
+      <a href="/owner/closing/history" class="text-sm font-semibold text-emerald-800 underline">Past closings</a>
+    </div>
+    <p class="mt-1 text-sm text-slate-600">
+      Everything recorded since <%= figures.last.isStart || !figures.last.periodStart ? 'the starting cash was set' : 'the last closing' %>
+      (<%= stamp(figures.last.closedAt) %>), up to <%= stamp(figures.cutoff) %>.
+      Anything recorded after that goes into the next closing, so reload the page to include later sales.
+    </p>
+    <p class="mt-2 text-sm font-semibold text-amber-700">
+      Before you close, check that no phone shows "waiting to sync".
+    </p>
+    <% if (figures.last.isStart) { %>
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm font-semibold text-emerald-800">Entered the wrong starting cash?</summary>
+      <form method="POST" action="/owner/closing/start" class="mt-2 space-y-2"
+            onsubmit="this.querySelector('button').disabled = true">
+        <input type="hidden" name="clientId" value="<%= startClientId %>">
+        <p class="text-sm text-slate-600">
+          Count the cash in the drawer now. It replaces the starting cash you entered before.
+        </p>
+        <input name="countedCash" type="number" inputmode="decimal" min="0" step="any" required placeholder="Cash in the drawer now"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2">
+        <button type="submit" class="w-full rounded-lg border border-emerald-700 px-3 py-2 font-semibold text-emerald-800">
+          Set starting cash again
+        </button>
+      </form>
+    </details>
+    <% } %>
+  </section>
+
+  <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    <h3 class="font-bold">Cash the system expects</h3>
+    <div class="flex justify-between"><span>Starting cash</span><span><%= naira(figures.openingCash) %></span></div>
+    <div class="flex justify-between text-emerald-700"><span>Cash that came in</span><span>+ <%= naira(figures.cashIn) %></span></div>
+    <div class="flex justify-between text-red-700"><span>Cash that went out</span><span>- <%= naira(figures.cashOut) %></span></div>
+    <div class="flex justify-between border-t border-slate-200 pt-2 text-lg font-bold">
+      <span>Expected in the drawer</span><span><%= naira(figures.expectedCash) %></span>
+    </div>
+  </section>
+
+  <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    <h3 class="font-bold">Transfers the system expects</h3>
+    <div class="flex justify-between text-lg font-bold"><span>Received</span><span><%= naira(figures.transferIn) %></span></div>
+    <div class="flex justify-between text-sm text-slate-500"><span>Paid out (for information)</span><span><%= naira(figures.transferOut) %></span></div>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-4">
+    <h3 class="mb-2 font-bold">What these figures are made of</h3>
+    <% if (figures.breakdown.length === 0) { %>
+      <p class="text-slate-500">Nothing has been recorded since the last closing.</p>
+    <% } %>
+    <ul class="divide-y divide-slate-200 text-sm">
+      <% figures.breakdown.forEach(function (row) { %>
+      <li class="flex justify-between py-2">
+        <span><%= kindLabel[row.kind] || row.kind %> · <%= row.method %></span>
+        <span class="font-semibold <%= row.direction === 'in' ? 'text-emerald-700' : 'text-red-700' %>">
+          <%= row.direction === 'in' ? '+' : '-' %> <%= naira(row.total) %>
+        </span>
+      </li>
+      <% }); %>
+    </ul>
+  </section>
+  <%- include('partials/review', { review: review }) %>
+  <form id="closingForm" method="POST" action="/owner/closing"
+        data-expected-cash="<%= figures.expectedCash %>" data-transfer-in="<%= figures.transferIn %>"
+        class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <input type="hidden" name="clientId" value="<%= clientId %>">
+    <input type="hidden" name="asOf" value="<%= asOf %>">
+
+    <h3 class="font-bold">What you counted</h3>
+
+    <div>
+      <label for="countedCash" class="mb-1 block text-sm font-semibold">Cash in the drawer before taking money out</label>
+      <input id="countedCash" name="countedCash" type="number" inputmode="decimal" min="0" step="any" required
+             class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <p id="cashDiff" class="mt-1 text-sm font-semibold"></p>
+    </div>
+
+    <div>
+      <label for="cashTakenOut" class="mb-1 block text-sm font-semibold">Cash you take out of the drawer</label>
+      <input id="cashTakenOut" name="cashTakenOut" type="number" inputmode="decimal" min="0" step="any" placeholder="0"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <p id="cashLeft" class="mt-1 text-sm text-slate-600"></p>
+    </div>
+
+    <div>
+      <label for="countedTransfer" class="mb-1 block text-sm font-semibold">Transfers received, from the bank app</label>
+      <input id="countedTransfer" name="countedTransfer" type="number" inputmode="decimal" min="0" step="any" required
+             class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      <p id="transferDiff" class="mt-1 text-sm font-semibold"></p>
+    </div>
+
+    <div>
+      <label for="note" class="mb-1 block text-sm font-semibold">Note (needed if something does not match)</label>
+      <input id="note" name="note" maxlength="300" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+    </div>
+
+    <button type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white">
+      Save closing
+    </button>
+  </form>
+</main>
+<script src="/closing-form.js"></script>
+<%- include('partials/footer') %>

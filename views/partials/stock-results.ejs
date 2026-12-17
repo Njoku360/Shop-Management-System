@@ -1,0 +1,40 @@
+<ul class="mt-3 divide-y divide-slate-200">
+  <% products.forEach((p) => { %>
+    <% const qty = levels[p.id] || 0 %>
+    <li class="stock-row flex items-center justify-between gap-3 py-3">
+      <div class="min-w-0">
+        <p class="truncate font-semibold"><%= p.name %></p>
+        <p class="text-sm text-slate-500"><%= describeStock(qty, p) %></p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <% if (qty < 0) { %>
+          <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs text-700">records mistmatch</span>
+        <% } else if (p.reorderLevel > 0 && qty <= p.reorderLevel) { %>
+          <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">low stock</span>
+        <% } %>
+        <a href="/owner/stock/<%= p._id %>/history" class="text-sm text-green-700 underline">History</a>
+        <a href="/owner/stock/<%= p.id %>/adjust" class="text-sm font-semibold text-emerald-700 hover:underline">Count</a>
+      </div>
+    </li>
+  <% }) %>
+</ul>
+<% if (products.length === 0) { %>
+  <p class="py-3 text-slate-500"><%= search ? 'No matching products found.' : 'No active products yet.' %></p>
+<% } %>
+<% if (totalPages > 1) { %>
+  <nav aria-label="Stock product pages" class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
+    <% if (currentPage > 1) { %>
+      <a data-live-page href="/owner/stock?page=<%= currentPage - 1 %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>"
+         class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Previous</a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+    <p class="text-sm text-slate-600">Page <%= currentPage %> of <%= totalPages %></p>
+    <% if (currentPage < totalPages) { %>
+      <a data-live-page href="/owner/stock?page=<%= currentPage + 1 %><% if (search) { %>&amp;q=<%= encodeURIComponent(search) %><% } %>"
+         class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Next</a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+  </nav>
+<% } %>

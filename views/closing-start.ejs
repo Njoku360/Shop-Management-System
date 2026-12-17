@@ -1,0 +1,23 @@
+<%- include('partials/header') %>
+<main class="mx-auto max-w-2xl space-y-6 p-4">
+  <section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <h2 class="text-lg font-bold">Set your starting cash</h2>
+    <p class="text-sm text-slate-600">
+      Count the cash in the drawer now. This becomes your starting cash, and every "closing after", it starts
+      from what was left at the previous one.
+    </p>
+    <form method="POST" action="/owner/closing/start" class="space-y-3"
+          onsubmit="this.querySelector('button').disabled = true">
+      <input type="hidden" name="clientId" value="<%= clientId %>">
+      <div>
+        <label for="countedCash" class="mb-1 block text-sm font-semibold">Cash in the drawer now</label>
+        <input id="countedCash" name="countedCash" type="number" inputmode="decimal" min="0" step="any" required
+               placeholder="0" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white">
+        Set starting cash
+      </button>
+    </form>
+  </section>
+</main>
+<%- include('partials/footer') %>

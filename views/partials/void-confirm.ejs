@@ -1,0 +1,16 @@
+<dialog id="voidConfirmDialog" aria-labelledby="voidConfirmTitle" aria-describedby="voidConfirmMessage"
+        class="w-11/12 max-w-md rounded-xl border-0 p-0 shadow-xl backdrop:bg-black/50">
+  <div class="p-6">
+    <h2 id="voidConfirmTitle" class="text-lg font-bold"></h2>
+    <p id="voidConfirmMessage" class="mt-2 text-sm text-slate-600"></p>
+    <div class="mt-5 flex justify-end gap-3">
+      <button id="cancelVoid" type="button"
+              class="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700">
+        Cancel
+      </button>
+      <button id="confirmVoid" type="button"
+              class="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800"></button>
+    </div>
+  </div>
+</dialog>
+<script src="/void-confirm.js"></script>

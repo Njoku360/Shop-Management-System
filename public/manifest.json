@@ -1,0 +1,13 @@
+{
+    "name" : "Shop Management System",
+    "short_name": "Shop OS",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background":"ffffff",
+    "theme_color": "#047857",
+    "icons": [
+        { "src": "/icons/icon-512-1.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+        { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    ]
+}

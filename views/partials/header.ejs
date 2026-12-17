@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="<%= csrfToken %>">
+        <title><%= title %> | Shop Management System</title>
+        <link rel="icon" type="image/png" href="/icons/icon-512.png">
+        <link href="/app/css/tailwind.css" rel="stylesheet">
+    </head>
+    <body class="min-h-screen text-slate-800">
+    <!-- if it's a user, find his/her role -->
+    <% if (user) { %>
+    <header class="bg-white text-slate-800">
+        <div class="mx-auto max-w-2xl px-4 py-3">
+            <div class="flex items-center justify-between sm:hidden">
+                <span class="text-sm font-bold">Shop Management System</span>
+                <button id="mobile-nav-toggle" type="button" aria-label="Open navigation menu"
+                        aria-expanded="false" aria-controls="main-navigation"
+                        class="rounded-lg border border-slate-300 p-2">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+            <button id="navigation-backdrop" type="button" aria-label="Close navigation menu"
+                    class="fixed inset-0 z-40 hidden bg-slate-950/50 sm:hidden"></button>
+            <nav id="main-navigation" aria-label="Main navigation" aria-hidden="true" inert
+                 class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col gap-3 overflow-y-auto bg-white p-4 shadow-xl transition-transform duration-300 ease-out sm:static sm:z-auto sm:w-auto sm:max-w-none sm:translate-x-0 sm:flex-row sm:items-center sm:gap-2 sm:overflow-visible sm:bg-transparent sm:p-0 sm:shadow-none sm:transition-none">
+                <div class="flex items-center justify-between sm:hidden">
+                    <span class="font-bold">Navigation</span>
+                    <button id="mobile-nav-close" type="button"
+                            class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Close</button>
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <% if (user.role === 'owner') { %>
+                        <a href="/owner/dashboard" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Dashboard</a>
+                        <!-- <a href="/owner/users" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Users</a> -->
+                        <a href="/owner/products" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Products</a>
+                        <a href="/owner/stock" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Stock</a>
+                    <% } %>
+                    <a href="/app/" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Sales</a>
+                </div>
+                <div class="flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:border-0 sm:pt-0">
+                    <% if (user.role === 'owner') { %>
+                        <a href="/account/password" class="rounded-full bg-emerald-500 px-3 py-2 text-sm text-white hover:bg-emerald-600">Change password</a>
+                    <% } %>
+                    <form method="POST" action="/logout" data-logout>
+                        <button type="submit" class="rounded-full bg-red-100 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-200">
+                            Log out
+                        </button>
+                    </form>
+                </div>
+            </nav>
+        </div>
+    </header>
+    <script src="/app/mobile-nav.js"></script>
+    <% } %>
+
+    <!-- if there's an error or success -->
+    <main class="mx-auto max-w-2xl px-4 py-4">
+        <% if (error && error.length) { %>
+            <div data-flash-message role="alert" class="mb-3 rounded-lg bg-red-100 px-4 py-3 text-red-800"><%= error.join(' ') %></div>
+        <% } %>
+        <% if (success && success.length) { %>
+            <div data-flash-message role="status" class="mb-3 rounded-lg bg-green-100 px-4 py-3 text-green-800"><%= success.join(' ') %></div>
+        <% } %>
+   
+<!-- class="text-green-700 hover:underline" -->
