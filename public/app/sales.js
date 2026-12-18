@@ -186,19 +186,116 @@ function chooseProduct(product) {
 }
 
 // ================= Camera barcode scanner =================
+// The camera stays on after every scan, so the attendant can scan one product after
+// another. It only stops when the attendant presses Close.
 
 const scannerSheet = el('scannerSheet')
 const scannerVideo = el('scannerVideo')
 const scannerMessage = el('scannerMessage')
+const torchButton = el('torchButton') // optional: only used if the button exists in index.html
 
 let barcodeReader = null
 let scannerControls = null
 let scannerStarting = false
+let scanPaused = false // true while the packet/carton choice is open
+let torchOn = false
 let lastUnknownBarcode = ''
 let lastUnknownBarcodeTime = 0
+let lastFoundBarcode = ''
+let lastFoundSeenTime = 0
 
 function setScannerMessage(text) {
     scannerMessage.textContent = text
+}
+
+function cartItemCount() {
+    return cart.reduce((sum, line) => sum + line.quantity, 0)
+}
+
+function resetScanState() {
+    scanPaused = false
+    lastUnknownBarcode = ''
+    lastUnknownBarcodeTime = 0
+    lastFoundBarcode = ''
+    lastFoundSeenTime = 0
+}
+
+// Called after the packet/carton choice is made or cancelled, so scanning carries on
+function resumeScanning(message) {
+    if (!scanPaused) return
+    scanPaused = false
+    lastFoundSeenTime = Date.now() // the same barcode still in view is not added again
+    setScannerMessage(message)
+}
+
+// Called every time the camera reads a barcode
+function handleScannedCode(scannedCode) {
+    if (scanPaused) return
+
+    const normalizedCode = scannedCode.trim().toLowerCase()
+    if (!normalizedCode) return
+
+    const now = Date.now()
+
+    // Find an exact barcode match. Do not select partial matches.
+    const product = products.find(
+        (item) => (item.barcode || '').trim().toLowerCase() === normalizedCode
+    )
+
+    if (product) {
+        // The same barcode still in front of the camera is not added again.
+        // Move it away for about 2 seconds, then show it again to add one more.
+        const sameAsBefore = normalizedCode === lastFoundBarcode && now - lastFoundSeenTime < 2000
+        lastFoundBarcode = normalizedCode
+        lastFoundSeenTime = now
+        if (sameAsBefore) return
+
+        if (navigator.vibrate) navigator.vibrate(60)
+
+        if (product.units.length === 0) {
+            addToCart(product, 'base')
+            setScannerMessage(`Added: ${product.name}. Items in cart: ${cartItemCount()}. Scan the next product.`)
+        } else {
+            scanPaused = true // wait for the packet or carton choice
+            setScannerMessage(`${product.name}: choose packet or carton.`)
+            openUnitSheet(product)
+        }
+        return
+    }
+
+    // Avoid showing the same unknown barcode message on every video frame.
+    if (normalizedCode !== lastUnknownBarcode || now - lastUnknownBarcodeTime > 2000) {
+        lastUnknownBarcode = normalizedCode
+        lastUnknownBarcodeTime = now
+        setScannerMessage(`Barcode ${scannedCode.trim()} was not found. Try another product or search manually.`)
+    }
+}
+
+// Only show the light button if this phone's camera has a light
+function cameraTrack() {
+    const stream = scannerVideo.srcObject
+    return stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null
+}
+
+function showTorchIfAvailable() {
+    if (!torchButton) return
+    const track = cameraTrack()
+    const capabilities = track && track.getCapabilities ? track.getCapabilities() : {}
+    torchButton.classList.toggle('hidden', !capabilities.torch)
+}
+
+if (torchButton) {
+    torchButton.addEventListener('click', async () => {
+        const track = cameraTrack()
+        if (!track) return
+        try {
+            torchOn = !torchOn
+            await track.applyConstraints({ advanced: [{ torch: torchOn }] })
+            torchButton.textContent = torchOn ? 'Turn light off' : 'Turn light on'
+        } catch (error) {
+            torchOn = false
+        }
+    })
 }
 
 async function startCameraScanner() {
@@ -228,51 +325,20 @@ async function startCameraScanner() {
                 audio: false,
                 video: {
                     facingMode: { ideal: 'environment' },
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 },
+                    advanced: [{ focusMode: 'continuous' }]
                 }
             },
             scannerVideo,
-            (result, error) => {
+            (result) => {
                 if (!result) return
-
-                const scannedCode = result.getText().trim()
-                if (!scannedCode) return
-
-                const normalizedCode = scannedCode.toLowerCase()
-
-                // Find an exact barcode match. Do not select partial matches.
-                const product = products.find(
-                    (item) =>
-                        (item.barcode || '').trim().toLowerCase() === normalizedCode
-                )
-
-                if (product) {
-                    setScannerMessage(`Found: ${product.name}`)
-
-                    // Stop the camera before opening the product/unit selection.
-                    stopCameraScanner()
-                    scannerSheet.classList.add('hidden')
-                    chooseProduct(product)
-                    searchInput.value = ''
-                    renderResults()
-                    return
-                }
-
-                // Avoid showing the same unknown barcode message on every video frame.
-                const now = Date.now()
-                if (
-                    normalizedCode !== lastUnknownBarcode ||
-                    now - lastUnknownBarcodeTime > 2000
-                ) {
-                    lastUnknownBarcode = normalizedCode
-                    lastUnknownBarcodeTime = now
-                    setScannerMessage(`Barcode ${scannedCode} was not found. Try another product or search manually.`)
-                }
+                handleScannedCode(result.getText())
             }
         )
 
-        setScannerMessage('Camera ready. Point it at a product barcode.')
+        setScannerMessage('Camera ready. Scan products one after another. Press Close when finished.')
+        showTorchIfAvailable()
     } catch (error) {
         console.error('Camera scanner error:', error)
 
@@ -293,6 +359,13 @@ async function startCameraScanner() {
 }
 
 function stopCameraScanner() {
+    scanPaused = false
+    torchOn = false
+    if (torchButton) {
+        torchButton.classList.add('hidden')
+        torchButton.textContent = 'Turn light on'
+    }
+
     if (scannerControls) {
         scannerControls.stop()
         scannerControls = null
@@ -308,8 +381,7 @@ function stopCameraScanner() {
 }
 
 el('openScanner').addEventListener('click', () => {
-    lastUnknownBarcode = ''
-    lastUnknownBarcodeTime = 0
+    resetScanState()
     scannerSheet.classList.remove('hidden')
     startCameraScanner()
 })
@@ -339,6 +411,7 @@ document.addEventListener('visibilitychange', () => {
     }
 })
 
+
 function openUnitSheet(product) {
     el('unitTitle').textContent = product.name
     const buttons = el('unitButtons')
@@ -358,6 +431,7 @@ function openUnitSheet(product) {
         button.addEventListener('click', () => {
             addToCart(product, option.unit)
             unitSheet.classList.add('hidden')
+            resumeScanning(`Added: ${product.name} (${option.unit === 'base' ? product.baseUnit : option.unit}). Items in cart: ${cartItemCount()}. Scan the next product.`)
         })
         buttons.appendChild(button)
     })
@@ -365,7 +439,10 @@ function openUnitSheet(product) {
     unitSheet.classList.remove('hidden')
 }
 
-el('unitClose').addEventListener('click', () => unitSheet.classList.add('hidden'))
+el('unitClose').addEventListener('click', () => {
+    unitSheet.classList.add('hidden')
+    resumeScanning('Nothing added. Scan the next product.')
+})
 
 // The cart
 function addToCart(product, unit) {

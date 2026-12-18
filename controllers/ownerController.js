@@ -31,8 +31,24 @@ exports.dashboard = async (req, res, next) => {
             summary,
             owedToYou: summarizeOwed(customerBalances),
             owedByYou: summarizeOwed(supplierBalances),
+
+            // Existing negative-stock warnings.
             stockProblems: review.negativeStock,
+
+            // New inventory alerts.
+            lowStock: review.lowStock,
+            outOfStock: review.outOfStock,
+            lowStockCount: review.lowStockCount,
+            outOfStockCount: review.outOfStockCount,
         })
+
+        // res.render('dashboard', {
+        //     title: 'Dashboard',
+        //     summary,
+        //     owedToYou: summarizeOwed(customerBalances),
+        //     owedByYou: summarizeOwed(supplierBalances),
+        //     stockProblems: review.negativeStock,
+        // })
     } catch (err) {
         next(err)
     }

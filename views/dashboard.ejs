@@ -98,6 +98,126 @@
     </a>
   </div>
 
+
+  <!-- Inventory alerts: low stock and out of stock -->
+  <div class="grid grid-cols-2 gap-3 mb-4">
+
+    <!-- Low stock summary -->
+    <a href="/owner/stock"
+       class="block rounded-lg border border-amber-200 bg-amber-50 p-4">
+      <p class="text-sm font-medium text-amber-800">Low stock</p>
+      <p class="mt-1 text-2xl font-bold text-amber-700">
+        <%= lowStockCount %>
+      </p>
+      <p class="mt-1 text-xs text-amber-700">
+        Products to restock
+      </p>
+    </a>
+
+    <!-- Out of stock summary -->
+    <a href="/owner/stock"
+       class="block rounded-lg border border-red-200 bg-red-50 p-4">
+      <p class="text-sm font-medium text-red-800">Out of stock</p>
+      <p class="mt-1 text-2xl font-bold text-red-700">
+        <%= outOfStockCount %>
+      </p>
+      <p class="mt-1 text-xs text-red-700">
+        Products with zero stock
+      </p>
+    </a>
+
+  </div>
+
+  <!-- Low stock products -->
+  <div class="mb-6 overflow-hidden rounded-lg border border-amber-200 bg-white">
+
+    <div class="flex items-center justify-between border-b border-amber-100 p-3">
+      <h3 class="font-semibold text-amber-800">Low stock products</h3>
+      <span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">
+        <%= lowStockCount %>
+      </span>
+    </div>
+
+    <% if (!lowStock.length) { %>
+      <div class="p-3 text-sm text-gray-500">
+        No products currently need restocking.
+      </div>
+    <% } else { %>
+
+      <% lowStock.forEach(function(p) { %>
+        <a href="/owner/stock"
+           class="flex items-center justify-between gap-3 border-b border-gray-100 p-3 last:border-0 hover:bg-amber-50">
+
+          <span class="min-w-0">
+            <span class="block truncate font-medium text-gray-800">
+              <%= p.name %>
+            </span>
+            <span class="text-xs text-gray-500">
+              Reorder level: <%= p.reorderLevel %> <%= p.unit %>
+            </span>
+          </span>
+
+          <span class="shrink-0 font-semibold text-amber-700">
+            <%= p.stock %> <%= p.unit %> left
+          </span>
+
+        </a>
+      <% }) %>
+
+      <% if (lowStockCount > lowStock.length) { %>
+        <p class="p-3 text-xs text-gray-500">
+          Showing 10 of <%= lowStockCount %> low-stock products.
+          Visit the Stock page to see more.
+        </p>
+      <% } %>
+
+    <% } %>
+
+  </div>
+
+  <!-- Out of stock products -->
+  <div class="mb-6 overflow-hidden rounded-lg border border-red-200 bg-white">
+
+    <div class="flex items-center justify-between border-b border-red-100 p-3">
+      <h3 class="font-semibold text-red-800">Out of stock products</h3>
+      <span class="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">
+        <%= outOfStockCount %>
+      </span>
+    </div>
+
+    <% if (!outOfStock.length) { %>
+      <div class="p-3 text-sm text-gray-500">
+        No active products are currently out of stock.
+      </div>
+    <% } else { %>
+
+      <% outOfStock.forEach(function(p) { %>
+        <a href="/owner/stock"
+           class="flex items-center justify-between gap-3 border-b border-gray-100 p-3 last:border-0 hover:bg-red-50">
+
+          <span class="font-medium text-gray-800">
+            <%= p.name %>
+          </span>
+
+          <span class="shrink-0 font-semibold text-red-700">
+            0 <%= p.unit %>
+          </span>
+
+        </a>
+      <% }) %>
+
+      <% if (outOfStockCount > outOfStock.length) { %>
+        <p class="p-3 text-xs text-gray-500">
+          Showing 10 of <%= outOfStockCount %> out-of-stock products.
+          Visit the Stock page to see more.
+        </p>
+      <% } %>
+
+    <% } %>
+
+  </div>
+
+
   <!-- Stock problems -->
   <div class="bg-white rounded border border-gray-200 mb-6">
     <div class="p-3 font-semibold border-b border-gray-100">Stock problems</div>
